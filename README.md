@@ -72,8 +72,10 @@ Stripe/Paddle billing is separately approved and wired.
 ## Pre-production items (open, before real merchants)
 
 - Operator actions (`listProspects`, `addProspect`, `listCampaignDrafts`,
-  `listTasks`, …) are unauthenticated, as in the original artifact — gate
-  them behind merchant auth before production.
+  `listTasks`, …) — DONE 2026-12-11: all six require a valid merchant
+  session (401 unauthenticated, verified over HTTP). Residual: any
+  registered merchant can reach them; a dedicated operator role is
+  still open before onboarding untrusted merchants at scale.
 - Refuse to boot with `ENABLE_TEST_ROUTES=1` + `NODE_ENV=production`
   — DONE 2026-12-09: `server.ts` throws at startup on that combination
   and the flag is ignored in production (verified over HTTP).

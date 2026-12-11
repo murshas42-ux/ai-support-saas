@@ -210,9 +210,12 @@ artifact was dropped except the two named removals.
   the root build installs its deps first, then builds it. `start` is
   `node dist/server.js`. `migrate`/`seed` are `tsx server/src/migrate.ts`
   / `tsx server/src/seed.ts` (sibling-owned CLIs).
-- **Operator surface has no auth — preserved as-is.** As in the
-  artifact, `listProspects` etc. require no session. See open
-  questions.
+- **Operator surface auth — HARDENED 2026-12-11.** All six operator
+  actions (`listProspects`, `updateProspectStatus`, `addProspect`,
+  `listCampaignDrafts`, `listTasks`, `updateTaskStatus`) now require a
+  valid merchant session (`requireAuth`, 401 unauthenticated). Residual:
+  any registered merchant can reach them; a dedicated operator role is
+  still open (see open questions).
 
 ## Verification performed
 
@@ -281,23 +284,23 @@ directory was never touched, and no live data was involved.
 
 ## Open questions
 
-1. **Operator surface auth.** `listProspects`/`addProspect`/
-   `updateProspectStatus`/`listCampaignDrafts`/`listTasks`/
-   `updateTaskStatus` are unauthenticated, exactly as in the artifact
-   (the operator console was never behind a login there). Before any
-   production exposure, these should require an owner session or be
-   restricted to a separate operator origin — a product decision, not
-   taken here because the brief required preserving behaviour.
+1. **Operator surface auth — PARTLY RESOLVED 2026-12-11.** All six
+   operator actions require a valid merchant session (401 otherwise,
+   verified over HTTP). Still open: any registered merchant account can
+   reach them — add a dedicated operator role/allowlist before
+   onboarding untrusted merchants at scale.
 2. **`ENABLE_TEST_ROUTES` in production — RESOLVED 2026-12-09.**
    `server.ts` now throws at startup when `ENABLE_TEST_ROUTES=1` and
    `NODE_ENV=production`, and the flag is ignored in production, so the
    test routes 404 there even if both flags are set by mistake.
    Verified over HTTP (see VERIFY_NOTES.md).
-3. **Rate limiting behind a proxy.** `req.ip` is the socket address;
-   if Render (or another host) puts a proxy in front, per-IP limits
-   will see the proxy's IP unless `trust proxy` is set — and then
-   `X-Forwarded-For` must only be trusted from that proxy. Decide at
-   deploy time.
+3. **Rate limiting behind a proxy — RESOLVED 2026-12-11.** In
+   production the app sets `trust proxy` to 1 (Render's edge), so
+   per-IP limits key on the real client. Added the same day: `register`
+   10/hour/IP and `sendCustomerMessage` 60/15min/IP limiters, security
+   headers (nosniff, SAMEORIGIN framing + CSP frame-ancestors 'self',
+   Referrer-Policy, Permissions-Policy), `x-powered-by` disabled.
+   Limiters bypass only when test routes are enabled (non-production).
 4. **DB error text in 400 responses — RESOLVED 2026-12-09.** When
    Postgres itself fails (e.g. unreachable), drizzle's error message —
    which includes the SQL text — used to be returned as `{error}`.
