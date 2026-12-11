@@ -111,8 +111,8 @@ const EST_COST_PER_CONVERSATION_USD = 0.002;
 const MINUTES_SAVED_PER_RESOLUTION = 4;
 
 const PLAN_TERMS = {
-  starter: { price: 49, cap: 300, label: "Starter" },
-  growth: { price: 79, cap: 1000, label: "Growth" },
+  starter: { price: 23, cap: 300, label: "Starter" },
+  growth: { price: 39, cap: 1000, label: "Growth" },
 } as const;
 type PlanKey = keyof typeof PLAN_TERMS;
 
@@ -2045,11 +2045,11 @@ async function implRunJourneyTests(
   const invoice = await callAction<{ amount_cents: number; description: string }>(actions.simulateInvoice, ctx, { storeId });
   const billing = await implGetBilling(ctx, { storeId });
   results.push({
-    name: "Journey 10/10 — test-mode trial starts and the simulated invoice equals the $49 plan price",
+    name: "Journey 10/10 — test-mode trial starts and the simulated invoice equals the $23 plan price",
     passed:
       billing.subscription?.status === "trialing" &&
       billing.subscription?.test_mode === true &&
-      invoice.amount_cents === 4900,
+      invoice.amount_cents === 2300,
     evidence: `Invoice=${invoice.amount_cents}¢ (test mode); subscription status=${billing.subscription?.status}.`,
   });
 

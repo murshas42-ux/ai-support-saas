@@ -102,7 +102,7 @@ export const stores = pgTable("stores", {
   platform: storesPlatformEnum("platform").notNull().default("manual"),
   plan: storesPlanEnum("plan").notNull().default("starter"),
   monthlyCap: integer("monthly_cap").notNull().default(300),
-  planPrice: integer("plan_price").notNull().default(49),
+  planPrice: integer("plan_price").notNull().default(23),
   returnsWindowDays: integer("returns_window_days").notNull().default(30),
   returnsPolicy: text("returns_policy").notNull().default(""),
   refundPolicy: text("refund_policy").notNull().default(""),

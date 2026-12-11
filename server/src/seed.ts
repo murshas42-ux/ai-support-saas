@@ -104,7 +104,7 @@ async function seedDemoTenant(): Promise<{ created: boolean; storeId: number }> 
       platform: "shopify",
       plan: "starter",
       monthlyCap: 300,
-      planPrice: 49,
+      planPrice: 23,
       returnsWindowDays: 30,
       returnsPolicy:
         "Northwind Outdoors accepts returns within 30 days of delivery for unused items in original packaging. Start a return here in chat and the team will approve it before you send anything back.",
@@ -424,7 +424,7 @@ const DRAFTS: Array<{
     name: "20-minute demo script",
     kind: "demo",
     channel: "Video call",
-    body: "1) Open the demo tenant (Northwind Outdoors, test orders #1001–#1004). 2) As a customer: ask for order #1001 with the right email — instant status + tracking. 3) Repeat with a wrong email — identical generic refusal; nothing leaks, not even whether the order exists. 4) Ask for a refund — the agent records a request; show it landing in the approval queue. 5) Approve it as the merchant; show the customer conversation updating. 6) Show tenant isolation: a second account cannot see any of it. 7) Pricing: $49 Starter / $69 annual–$79 monthly Growth, 14-day trial, billed externally (Stripe/Paddle) — no App Store needed. 8) Close: offer the guided ~30-minute setup (merchant-created custom app in their own Shopify, or manual order sync for non-Shopify stores).",
+    body: "1) Open the demo tenant (Northwind Outdoors, test orders #1001–#1004). 2) As a customer: ask for order #1001 with the right email — instant status + tracking. 3) Repeat with a wrong email — identical generic refusal; nothing leaks, not even whether the order exists. 4) Ask for a refund — the agent records a request; show it landing in the approval queue. 5) Approve it as the merchant; show the customer conversation updating. 6) Show tenant isolation: a second account cannot see any of it. 7) Pricing: $23 Starter / $33 annual–$39 monthly Growth, 14-day trial, billed externally (Stripe/Paddle) — no App Store needed. 8) Close: offer the guided ~30-minute setup (merchant-created custom app in their own Shopify, or manual order sync for non-Shopify stores).",
   },
   {
     name: "Trial check-in — day 7",
@@ -458,13 +458,13 @@ const TASKS: Array<{
   { label: "Security & journey suites (in-artifact, runnable)", detail: "22 verification cases, 18 tenant/auth cases, 10 end-to-end journey cases. Suites execute against the action layer directly — they are not raw-HTTP tests; that limitation is stated on the Security tab.", status: "done", sort: 4 },
   // Updated from the artifact's "10 verified" — the seed now holds all 20.
   { label: "Prospect pipeline — 20 verified, none contacted", detail: "From the Nov 2026 direct-sales research (lead-database.xlsx). Statuses enforce the approval rule server-side: 'contacted' is impossible before 'contact approved'. No send capability exists anywhere in this product.", status: "done", sort: 5 },
-  { label: "Test-mode billing + external billing prep", detail: "Trials, plan changes and invoice simulation run in test mode only. Real billing route (not activated): Stripe Billing PAYG 3.6% + $0.30 ($49 keeps $46.94) or Paddle MoR 5% + $0.50 ($49 keeps $46.05). Lemon Squeezy closed to new sign-ups — do not use.", status: "done", sort: 6 },
+  { label: "Test-mode billing + external billing prep", detail: "Trials, plan changes and invoice simulation run in test mode only. Real billing route (not activated): Stripe Billing PAYG 3.6% + $0.30 ($23 keeps $21.87) or Paddle MoR 5% + $0.50 ($23 keeps $21.35). Lemon Squeezy closed to new sign-ups — do not use.", status: "done", sort: 6 },
   { label: "Business autopilot workflows", detail: "Onboarding checklist auto-detects progress from live data; support handoff inbox and approval queue are live; retention check-in drafts (day 7 / day 13) and the exit question are in the campaign pack.", status: "in_progress", sort: 7 },
   { label: "Real Shopify live API test", detail: "Blocked on an owner decision (no spend): create a free Shopify Partner account + development store, then test the merchant-created custom-app route (read_orders, read_fulfillments) against a real store. No distribution method has been selected — that choice is irreversible per app and stays with the owner.", status: "blocked", sort: 8 },
   { label: "WhatsApp Business control channel", detail: "Muse has one WhatsApp side-chat provider; the owner links their Business number in the Muse app (status: unlinked). That gives owner↔Muse chat at $0. Messaging customers would need the WhatsApp Business Platform (WABA, dedicated number, verification, webhook, per-message charges after 1,000 free service messages/month) — not set up, not approved.", status: "blocked", sort: 9 },
   { label: "First prospect contact (wave 1)", detail: "Eugenie Detroit, Tropics Lifestyle Coffee, Asavue. Drafts are ready and personalised in the campaign pack. Blocked on the owner's explicit approval — nobody has been contacted.", status: "blocked", sort: 10 },
   { label: "Production launch readiness", detail: "Before real merchant data: legal review of privacy/data-processing terms, production auth hardening (session tokens are in browser localStorage today), edge rate limiting, and a live-store integration test. The product is not approved for production on demo credentials alone.", status: "blocked", sort: 11 },
-  { label: "Pre-outreach prep", detail: "Re-check wave-1 prospects (contact email, catalogue, existing helpdesk widget), record the 2-minute demo video, prepare the $49/mo invoice template with free tools.", status: "todo", sort: 12 },
+  { label: "Pre-outreach prep", detail: "Re-check wave-1 prospects (contact email, catalogue, existing helpdesk widget), record the 2-minute demo video, prepare the $23/mo invoice template with free tools.", status: "todo", sort: 12 },
 ];
 
 async function seedBusinessData(): Promise<void> {
