@@ -2858,12 +2858,13 @@ export const actions: Record<string, ActionDef> = {
 
   // -------------------------------------------------------------------------
   // Operator surface (the SaaS business itself — not tenant data).
-  // NOTE: as in the artifact, these actions carry no merchant-session
-  // requirement — the operator console is served from the same origin and
-  // was never behind a login in the artifact. That is preserved here
-  // deliberately (same behaviour), but it is an open question for
-  // production: see SERVER_NOTES.md. There is no send capability
-  // anywhere in this product.
+  // HARDENED 2026-12-11: every operator action requires a valid merchant
+  // session (requireAuth), same as the merchant actions — prospect,
+  // campaign and task data is no longer readable or mutable by
+  // unauthenticated callers. Residual: any registered merchant account
+  // can still reach these; a dedicated operator role is a future step
+  // before onboarding untrusted merchants at scale. There is no send
+  // capability anywhere in this product.
   // -------------------------------------------------------------------------
 
   listProspects: {
@@ -2882,6 +2883,7 @@ export const actions: Record<string, ActionDef> = {
       })),
     }),
     async handler(ctx) {
+      await requireAuth(ctx);
       const db = ctx.db;
       const rows = await db
         .select()
@@ -2910,6 +2912,7 @@ export const actions: Record<string, ActionDef> = {
     }),
     response: okResponse,
     async handler(ctx, args): Promise<z.infer<typeof okResponse>> {
+      await requireAuth(ctx);
       const db = ctx.db;
       const rows = await db
         .select()
@@ -2943,6 +2946,7 @@ export const actions: Record<string, ActionDef> = {
     }),
     response: z.object({ id: z.number() }),
     async handler(ctx, args) {
+      await requireAuth(ctx);
       const db = ctx.db;
       const inserted = await db
         .insert(schema.prospects)
@@ -2974,6 +2978,7 @@ export const actions: Record<string, ActionDef> = {
       })),
     }),
     async handler(ctx) {
+      await requireAuth(ctx);
       const db = ctx.db;
       const rows = await db
         .select()
@@ -3002,6 +3007,7 @@ export const actions: Record<string, ActionDef> = {
       })),
     }),
     async handler(ctx) {
+      await requireAuth(ctx);
       const db = ctx.db;
       const rows = await db
         .select()
@@ -3025,6 +3031,7 @@ export const actions: Record<string, ActionDef> = {
     }),
     response: okResponse,
     async handler(ctx, args): Promise<z.infer<typeof okResponse>> {
+      await requireAuth(ctx);
       const db = ctx.db;
       await db
         .update(schema.tasks)

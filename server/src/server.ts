@@ -34,11 +34,17 @@
 // the contract does not allow).
 //
 // Rate limiting: a small custom in-memory limiter (no extra dependency,
-// no paid service). Two buckets:
-//   - /api/* : max 100 requests / 15 minutes per IP.
+// no paid service). Buckets (per IP unless noted):
+//   - /api/* : max 100 requests / 15 minutes.
 //   - login : max 5 attempts / 15 minutes per (email + IP), in addition
 //     to the DB-backed 5-failure / 15-minute account lockout in
 //     actions.ts. The limiter counts attempts, not outcomes.
+//   - register : max 10 / hour (account-creation spam brake).
+//   - sendCustomerMessage : max 60 / 15 minutes (widget abuse brake;
+//     a real shopper conversation is far below this).
+// Limiters are bypassed when test routes are enabled (non-production
+// only — buildApp refuses that flag in production) so local suite runs
+// are never throttled.
 // In-memory state resets on restart and does not share across
 // processes/instances — that is a known limitation, not a guarantee;
 // the DB lockout is the durable backstop for login abuse.
@@ -114,21 +120,29 @@ const API_MAX_PER_WINDOW = 100;
 const LOGIN_WINDOW_MS = 15 * 60_000;
 const LOGIN_MAX_PER_WINDOW = 5;
 
+const REGISTER_WINDOW_MS = 60 * 60_000;
+const REGISTER_MAX_PER_WINDOW = 10;
+const CUSTOMER_MSG_WINDOW_MS = 15 * 60_000;
+const CUSTOMER_MSG_MAX_PER_WINDOW = 60;
+
 const apiLimiter = createRateLimiter(API_WINDOW_MS, API_MAX_PER_WINDOW);
 const loginLimiter = createRateLimiter(LOGIN_WINDOW_MS, LOGIN_MAX_PER_WINDOW);
+const registerLimiter = createRateLimiter(REGISTER_WINDOW_MS, REGISTER_MAX_PER_WINDOW);
+const customerMsgLimiter = createRateLimiter(CUSTOMER_MSG_WINDOW_MS, CUSTOMER_MSG_MAX_PER_WINDOW);
 
 // Prune expired buckets every 5 minutes (unref'd so it never keeps the
 // process alive on its own).
 setInterval(() => {
   apiLimiter.prune();
   loginLimiter.prune();
+  registerLimiter.prune();
+  customerMsgLimiter.prune();
 }, 5 * 60_000).unref();
 
 function clientIp(req: Request): string {
-  // Single-process service behind no trusted proxy by default: use the
-  // socket address. If a reverse proxy is added later, set
-  // TRUST_PROXY=1 and Express's trust proxy setting instead of trusting
-  // X-Forwarded-For blindly.
+  // req.ip honours X-Forwarded-For only when trust proxy is set (see
+  // buildApp: one proxy hop in production, e.g. Render's edge, so rate
+  // limits key on the real client instead of the shared proxy address).
   return req.ip ?? req.socket.remoteAddress ?? "unknown";
 }
 
@@ -197,6 +211,23 @@ export function buildApp(database: Db): express.Express {
   }
 
   const app = express();
+  app.disable("x-powered-by");
+  if (process.env.NODE_ENV === "production") {
+    // Behind exactly one proxy hop in production (Render). Without
+    // this every visitor would share the proxy's IP rate-limit bucket.
+    app.set("trust proxy", 1);
+  }
+  // Security headers on every response. The widget is same-origin for
+  // now, so framing is restricted to self; revisit frame-ancestors
+  // before offering cross-origin widget embedding.
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    res.setHeader("Content-Security-Policy", "frame-ancestors 'self'");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    next();
+  });
   app.use(express.json({ limit: "1mb" }));
 
   app.get("/healthz", (_req: Request, res: Response) => {
@@ -215,7 +246,7 @@ export function buildApp(database: Db): express.Express {
     }
 
     // Global API rate limit: 100 requests / 15 min per IP.
-    if (!apiLimiter.allow(clientIp(req))) {
+    if (!TEST_ROUTES_ENABLED && !apiLimiter.allow(clientIp(req))) {
       res.status(429).json({
         error: "Too many requests. Please wait a few minutes and try again.",
       });
@@ -242,10 +273,26 @@ export function buildApp(database: Db): express.Express {
     // Login-specific limit: 5 attempts / 15 min per (email + IP).
     // Counts every attempt, success or failure; the DB lockout in
     // actions.ts is the durable backstop.
+    if (name === "register" && !TEST_ROUTES_ENABLED && !registerLimiter.allow(clientIp(req))) {
+      res.status(429).json({
+        error: "Too many sign-ups from this address. Please wait and try again later.",
+      });
+      return;
+    }
+    if (
+      name === "sendCustomerMessage" &&
+      !TEST_ROUTES_ENABLED &&
+      !customerMsgLimiter.allow(clientIp(req))
+    ) {
+      res.status(429).json({
+        error: "Too many messages. Please wait a few minutes and try again.",
+      });
+      return;
+    }
     if (name === "login") {
       const email =
         typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-      if (!loginLimiter.allow(`${email}:${clientIp(req)}`)) {
+      if (!TEST_ROUTES_ENABLED && !loginLimiter.allow(`${email}:${clientIp(req)}`)) {
         res.status(429).json({
           error:
             "Too many sign-in attempts from this address. Please wait 15 minutes and try again.",
