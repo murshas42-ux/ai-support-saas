@@ -783,8 +783,8 @@ function StoreSettingsForm({ store }: { store: Store }) {
           <div>
             <label className={labelCls} htmlFor="plan-select">Plan</label>
             <select id="plan-select" className="w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-2 text-sm text-[var(--text)]" value={plan} onChange={(e) => setPlan(e.target.value)}>
-              <option value="starter">Starter — $49/mo · 300 conversations</option>
-              <option value="growth">Growth — $79/mo ($69 annual) · 1,000 conversations</option>
+              <option value="starter">Starter — $23/mo · 300 conversations</option>
+              <option value="growth">Growth — $39/mo ($33 annual) · 1,000 conversations</option>
             </select>
           </div>
           <div>
@@ -1455,7 +1455,7 @@ function BillingView({ stores, storeId, setStoreId }: {
             <Panel className="p-3"><p className="text-xs text-[var(--dim)]">Period ends</p><p className="mt-1 text-lg font-semibold text-[var(--text)]">{b.subscription ? new Date(b.subscription.period_end).toLocaleDateString() : "—"}</p></Panel>
           </div>
           <Panel className="p-4">
-            <SectionTitle icon={<CreditCard size={18} />} title="Subscription actions (test mode)" sub="Trials run 14 days. Real billing, once the owner approves it, runs externally — Stripe Billing (3.6% + $0.30 per charge; $49 keeps $46.94) or Paddle as merchant of record (5% + $0.50; $49 keeps $46.05). Lemon Squeezy is closed to new sign-ups and is not an option." />
+            <SectionTitle icon={<CreditCard size={18} />} title="Subscription actions (test mode)" sub="Trials run 14 days. Real billing, once the owner approves it, runs externally — Stripe Billing (3.6% + $0.30 per charge; $23 keeps $21.87) or Paddle as merchant of record (5% + $0.50; $23 keeps $21.35). Lemon Squeezy is closed to new sign-ups and is not an option." />
             <div className="flex flex-wrap gap-2">
               <button type="button" className={primaryBtn} disabled={startTrial.isPending} onClick={() => startTrial.mutate("starter")}>Start Starter trial</button>
               <button type="button" className={ghostBtn} disabled={startTrial.isPending} onClick={() => startTrial.mutate("growth")}>Start Growth trial</button>
