@@ -186,7 +186,7 @@ artifact was dropped except the two named removals.
   `OVERAGE_CENTS_PER_CONVERSATION` 50, `SESSION_TTL` 12h,
   `CONVERSATION_TOKEN_TTL` 24h sliding, `MAX_LOGIN_FAILURES` 5,
   `LOGIN_LOCKOUT` 15 min, `MAX_VERIFICATION_FAILURES` 3, PBKDF2
-  100,000 iterations. Starter $49 / 300 cap, Growth $79 / 1000 cap.
+  100,000 iterations. Starter $23 / 300 cap, Growth $39 / 1000 cap.
 - **Preserved rules:** email-gated lookup with one byte-identical
   generic failure; per-lookup verification (not per-conversation);
   3 failed verifications lock + escalate; approvals recorded only

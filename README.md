@@ -64,8 +64,8 @@ return 404 `{"error": "Unknown action: ..."}`.
 
 ## Pricing (test mode only)
 
-Starter $49/mo (~300 resolved conversations), Growth $69/mo billed annually
-($828/year) or $79/mo billed monthly ($948/year), 14-day trial. Billing in
+Starter $23/mo (~300 resolved conversations), Growth $33/mo billed annually
+($396/year) or $39/mo billed monthly ($468/year), 14-day trial. Billing in
 this code is test-mode only — no real charge can be created until real
 Stripe/Paddle billing is separately approved and wired.
 
