@@ -887,6 +887,28 @@ async function implSendCustomerMessage(
   const store = storeRows[0];
   if (!store) throw new Error("Store not found.");
 
+  // Billing access gate: demo store always works. Other stores work during
+  // the 14-day trial from store creation, or while a subscription period is
+  // active. After that the agent pauses until the operator records payment
+  // (subscription activation is operator-only, see startTestSubscription).
+  let accessActive = store.isDemo;
+  if (!accessActive) {
+    const trialEnd = store.createdAt.getTime() + TRIAL_DAYS * 24 * 3600_000;
+    if (Date.now() < trialEnd) accessActive = true;
+    else {
+      const subRows = await db
+        .select()
+        .from(schema.subscriptions)
+        .where(eq(schema.subscriptions.storeId, store.id))
+        .orderBy(desc(schema.subscriptions.id))
+        .limit(1);
+      const sub = subRows[0];
+      if (sub && (sub.status === "active" || sub.status === "trialing") && sub.periodEnd.getTime() > Date.now()) {
+        accessActive = true;
+      }
+    }
+  }
+
   let conv: ConversationRow | undefined;
   if (args.conversationId) {
     const rows = await db
@@ -939,7 +961,16 @@ async function implSendCustomerMessage(
   });
 
   let outcome: AgentOutcome;
-  if (atCap && conv.status !== "escalated") {
+  if (!accessActive) {
+    outcome = {
+      reply: `Thanks for messaging ${store.name}. Automated support is currently paused for this store, so I've passed your message to the store team — they'll reply here.`,
+      intent: "unknown",
+      status: "escalated",
+      approval: null,
+      verificationFailed: false,
+      locked: false,
+    };
+  } else if (atCap && conv.status !== "escalated") {
     outcome = {
       reply: `Thanks for messaging ${store.name}. We've reached this month's automated-support limit, so I've passed your message straight to the store team — they'll reply here. Nothing is lost.`,
       intent: "unknown",
@@ -1027,6 +1058,14 @@ const chargeShape = z.object({
   status: z.string(),
   created_at: z.string(),
 });
+
+
+function requireOperator(account: { email: string }, store: { isDemo: boolean }) {
+  const operator = (process.env.OPERATOR_EMAIL || "murshas42@gmail.com").toLowerCase();
+  if (!store.isDemo && account.email.toLowerCase() !== operator) {
+    throw new Error("Subscription changes are handled by the service operator after payment.");
+  }
+}
 
 async function loadSubscription(db: Db, storeId: number) {
   const rows = await db
@@ -2655,6 +2694,7 @@ export const actions: Record<string, ActionDef> = {
       const db = ctx.db;
       const account = await requireAuth(ctx);
       const store = await requireOwnedStore(db, account, args.storeId);
+      requireOperator(account, store);
       const now = new Date();
       const end = new Date(now.getTime() + TRIAL_DAYS * 24 * 3600_000);
       await db.insert(schema.subscriptions).values({
@@ -2694,6 +2734,7 @@ export const actions: Record<string, ActionDef> = {
       const db = ctx.db;
       const account = await requireAuth(ctx);
       const store = await requireOwnedStore(db, account, args.storeId);
+      requireOperator(account, store);
       const sub = await loadSubscription(db, store.id);
       const now = new Date();
       if (sub) {
@@ -2726,6 +2767,36 @@ export const actions: Record<string, ActionDef> = {
         `Plan changed to ${PLAN_TERMS[args.plan as PlanKey].label} ($${PLAN_TERMS[args.plan as PlanKey].price}/mo) — simulated proration, test mode.`,
         PLAN_TERMS[args.plan as PlanKey].price * 100,
       );
+      return { ok: true as const };
+    },
+  },
+
+  activateStoreSubscription: {
+    // Operator-only: record a paid period for any store after payment is
+    // received (bank transfer / external billing). Merchants cannot call
+    // this for their own store.
+    request: z.object({
+      storeId: z.number().int().positive(),
+      months: z.number().int().min(1).max(12).default(1),
+    }),
+    response: okResponse,
+    async handler(ctx, args): Promise<z.infer<typeof okResponse>> {
+      const db = ctx.db;
+      const account = await requireAuth(ctx);
+      const operator = (process.env.OPERATOR_EMAIL || "murshas42@gmail.com").toLowerCase();
+      if (account.email.toLowerCase() !== operator) throw new Error("Operator only.");
+      const rows = await db.select().from(schema.stores).where(eq(schema.stores.id, args.storeId)).limit(1);
+      const store = rows[0];
+      if (!store) throw new Error("Store not found.");
+      const now = new Date();
+      await db.insert(schema.subscriptions).values({
+        storeId: store.id,
+        plan: store.plan,
+        status: "active",
+        testMode: false,
+        periodStart: now,
+        periodEnd: new Date(now.getTime() + args.months * PERIOD_DAYS * 24 * 3600_000),
+      });
       return { ok: true as const };
     },
   },
